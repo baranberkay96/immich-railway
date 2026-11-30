@@ -1,0 +1,262 @@
+{
+  "name": "Immich 3.4 Photo & Video Backup",
+  "description": "Self-hosted Google Photos alternative with face and smart search.",
+  "category": "Other",
+  "tags": [
+    "immich",
+    "photos",
+    "videos",
+    "backup",
+    "google-photos-alternative",
+    "gallery",
+    "self-hosted"
+  ],
+  "image": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/immich.svg",
+  "upstream": {
+    "immich-server": "ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd (v3.4.2, 2026-11-18)",
+    "immich-machine-learning": "ghcr.io/immich-app/immich-machine-learning:v3.4.2@sha256:739405742a79bd7447227c553bb62ed5491aa36acf00bc667af7f9c93b6fae91",
+    "postgres": "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23 (as in upstream docker-compose.yml v3.4.2)",
+    "valkey": "valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd (as in upstream compose)",
+    "checked": "2026-11-30"
+  },
+  "services": {
+    "Immich": {
+      "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/immich.svg",
+      "source": {
+        "repo": "baranberkay96/immich-railway",
+        "rootDirectory": "/services/immich"
+      },
+      "startCommand": null,
+      "healthcheckPath": "/healthz",
+      "healthcheckTimeout": 1200,
+      "restartPolicyType": "ALWAYS",
+      "numReplicas": 1,
+      "publicDomain": true,
+      "targetPort": 2283,
+      "tcpProxy": null,
+      "volume": {
+        "mountPath": "/data"
+      },
+      "variables": {
+        "PORT": {
+          "defaultValue": "2284",
+          "description": "Private readiness port (the healthcheck). Immich itself serves the public domain on 2283.",
+          "required": false
+        },
+        "IMMICH_ADMIN_EMAIL": {
+          "defaultValue": "admin@example.com",
+          "description": "Email (login) of the admin created on the first start. Change it before deploying or later in Immich.",
+          "required": false
+        },
+        "IMMICH_ADMIN_NAME": {
+          "defaultValue": "Admin",
+          "description": "Display name of the first admin.",
+          "required": false
+        },
+        "IMMICH_ADMIN_PASSWORD": {
+          "defaultValue": "${{secret(24, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Admin password (generated, 12-128 chars). Used only when the admin is created; change it later in Immich.",
+          "required": false
+        },
+        "DB_HOSTNAME": {
+          "defaultValue": "${{Postgres.RAILWAY_PRIVATE_DOMAIN}}",
+          "description": "Postgres host (private network).",
+          "required": false
+        },
+        "DB_PORT": {
+          "defaultValue": "5432",
+          "description": "Postgres port.",
+          "required": false
+        },
+        "DB_USERNAME": {
+          "defaultValue": "${{Postgres.POSTGRES_USER}}",
+          "description": "Postgres user.",
+          "required": false
+        },
+        "DB_PASSWORD": {
+          "defaultValue": "${{Postgres.POSTGRES_PASSWORD}}",
+          "description": "Postgres password.",
+          "required": false
+        },
+        "DB_DATABASE_NAME": {
+          "defaultValue": "${{Postgres.POSTGRES_DB}}",
+          "description": "Postgres database.",
+          "required": false
+        },
+        "REDIS_HOSTNAME": {
+          "defaultValue": "${{Redis.RAILWAY_PRIVATE_DOMAIN}}",
+          "description": "Valkey host (private network).",
+          "required": false
+        },
+        "REDIS_PORT": {
+          "defaultValue": "6379",
+          "description": "Valkey port.",
+          "required": false
+        },
+        "REDIS_PASSWORD": {
+          "defaultValue": "${{Redis.REDIS_PASSWORD}}",
+          "description": "Valkey password.",
+          "required": false
+        },
+        "IMMICH_MACHINE_LEARNING_URL": {
+          "defaultValue": "http://${{Immich-ML.RAILWAY_PRIVATE_DOMAIN}}:3003",
+          "description": "Machine-learning service (private network).",
+          "required": false
+        },
+        "TZ": {
+          "defaultValue": "Etc/UTC",
+          "description": "Time zone, e.g. Europe/Istanbul.",
+          "required": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "30",
+          "description": "Seconds to finish uploads and jobs on redeploy.",
+          "required": false
+        }
+      }
+    },
+    "Immich-ML": {
+      "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/immich.svg",
+      "source": {
+        "image": "ghcr.io/immich-app/immich-machine-learning:v3.4.2@sha256:739405742a79bd7447227c553bb62ed5491aa36acf00bc667af7f9c93b6fae91"
+      },
+      "startCommand": null,
+      "healthcheckPath": "/ping",
+      "healthcheckTimeout": 600,
+      "restartPolicyType": "ALWAYS",
+      "numReplicas": 1,
+      "publicDomain": false,
+      "targetPort": null,
+      "tcpProxy": null,
+      "volume": {
+        "mountPath": "/cache"
+      },
+      "variables": {
+        "PORT": {
+          "defaultValue": "3003",
+          "description": "Port of the machine-learning API (private); the healthcheck uses it.",
+          "required": false
+        },
+        "IMMICH_PORT": {
+          "defaultValue": "3003",
+          "description": "Port of the machine-learning API.",
+          "required": false
+        },
+        "IMMICH_HOST": {
+          "defaultValue": "::",
+          "description": "Listen on IPv4 and IPv6 (private network).",
+          "required": false
+        },
+        "MACHINE_LEARNING_MODEL_REVISION": {
+          "defaultValue": "v2",
+          "description": "Model revision (as upstream compose).",
+          "required": false
+        },
+        "MACHINE_LEARNING_REQUEST_THREADS": {
+          "defaultValue": "4",
+          "description": "Request threads; Railway shows the host's cores, so this is capped.",
+          "required": false
+        },
+        "OMP_NUM_THREADS": {
+          "defaultValue": "4",
+          "description": "CPU threads per inference (cap; raise with more vCPU).",
+          "required": false
+        },
+        "MACHINE_LEARNING_MODEL_TTL": {
+          "defaultValue": "300",
+          "description": "Unload models after this many idle seconds to save RAM.",
+          "required": false
+        },
+        "TZ": {
+          "defaultValue": "Etc/UTC",
+          "description": "Time zone.",
+          "required": false
+        }
+      }
+    },
+    "Postgres": {
+      "icon": "https://devicons.railway.app/i/postgresql.svg",
+      "source": {
+        "image": "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23"
+      },
+      "startCommand": null,
+      "healthcheckPath": null,
+      "healthcheckTimeout": null,
+      "restartPolicyType": "ALWAYS",
+      "numReplicas": 1,
+      "publicDomain": false,
+      "targetPort": null,
+      "tcpProxy": null,
+      "volume": {
+        "mountPath": "/var/lib/postgresql/data"
+      },
+      "variables": {
+        "POSTGRES_USER": {
+          "defaultValue": "postgres",
+          "description": "Database superuser.",
+          "required": false
+        },
+        "POSTGRES_PASSWORD": {
+          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\") }}",
+          "description": "Database password (generated).",
+          "required": false
+        },
+        "POSTGRES_DB": {
+          "defaultValue": "immich",
+          "description": "Database name.",
+          "required": false
+        },
+        "POSTGRES_INITDB_ARGS": {
+          "defaultValue": "--data-checksums",
+          "description": "Enable data checksums (upstream default).",
+          "required": false
+        },
+        "PGDATA": {
+          "defaultValue": "/var/lib/postgresql/data/pgdata",
+          "description": "Data directory inside the volume.",
+          "required": false
+        },
+        "DB_STORAGE_TYPE": {
+          "defaultValue": "SSD",
+          "description": "Tune for SSD storage (Railway volumes).",
+          "required": false
+        },
+        "RAILWAY_SHM_SIZE_BYTES": {
+          "defaultValue": "134217728",
+          "description": "Shared memory 128 MiB (upstream compose shm_size).",
+          "required": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "60",
+          "description": "Allow Postgres to shut down cleanly.",
+          "required": false
+        }
+      }
+    },
+    "Redis": {
+      "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/valkey.svg",
+      "source": {
+        "image": "valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd"
+      },
+      "startCommand": "/bin/sh -c \"rm -rf /data/lost+found && exec docker-entrypoint.sh valkey-server --requirepass $REDIS_PASSWORD --save 60 1 --dir /data\"",
+      "healthcheckPath": null,
+      "healthcheckTimeout": null,
+      "restartPolicyType": "ALWAYS",
+      "numReplicas": 1,
+      "publicDomain": false,
+      "targetPort": null,
+      "tcpProxy": null,
+      "volume": {
+        "mountPath": "/data"
+      },
+      "variables": {
+        "REDIS_PASSWORD": {
+          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\") }}",
+          "description": "Valkey password (generated).",
+          "required": false
+        }
+      }
+    }
+  },
+  "buckets": []
+}
